@@ -160,3 +160,13 @@ headers are (ptr, 0000) pairs, first ptr 0x5128 in areas 0-2
 (header semantics open - 0x51xx is not ROM; RAM/SRAM addrs?).
 Pack relevance: per-area entity-placement tables (enemy/item
 drop editor shape); pre-struct 7 pairs still open (price/item?).
+
+## 11. Three-way comparison vs Blaster Master (2026-11-28)
+
+Same note: scratch/BM-COMPARE.md. FQ-specific headlines: pad cells
+$F5-$F8 (+$20/$21 ext) are CELL-IDENTICAL to BM's RAM map (Sunsoft
+standard; JTS relocated to $016x). NMI gate $C0==$AC completes the
+trio with JTS $F9==$55 and BM $12-bit7. Period table shared with BM
+(bank5 +$03EE == FQ bank3 +$06C3) - only shared sound bytes known.
+Entity headers -> $51xx matches BM $0500-5FF staging range (open).
+$11 fill is JTS-only (FQ b0: 0.13%).
