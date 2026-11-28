@@ -96,3 +96,32 @@ magic (0xC0/0xAC vs 0xF9/0x55) and helper (LC9D2 vs LC6ED): the
 Sunsoft NMI-driver architecture is SHARED, work routines per-game.
 Matrix note: BM differs more (palette upload loop in-NMI, tick
 dispatcher at LEB98/0x12-bit7) - same family, most diverged.
+
+## 8. Event module fully mapped + license font proven (2026-11-28)
+
+Bank 5 event block: 7x2B pre-struct @file 0x0880 (pairs (01,60)
+(01,61) (01,63) (01,01) (0B,1F) (10,06) (06,15) - count/item or
+price/item parallel to the 7 events, open), 7xLE ptr table @0x088E
+(CPU = file+0x8000): 889C 88BA 88DF 88F9 8913 892F 8957, data
+starts immediately @0x089C. CORRECTION of the earlier entry-0
+report: ALL 7 entries aim AT their 22 xx header (table is @0x088E,
+not 0x088C - the off-by-2 was my miscount, there is NO anomaly).
+Chain grammar: 22 xx line-header (xx = speaker C3/C4/C5/C6/C8),
+text bytes, 0x5B ends text, single FF + 23 yy continues to line 2
+(yy = 0A/07, likely y-offset), FF FF ends chain. Second 7xLE table
+@0x0974 (8982 8A4F 8B18 8BF1 8CC2 8CC2 8CC2 - last three share one
+target), then struct array (5128 0000 5230 0000 ...). Parser:
+tools/re/fqevt.py. Runner code location still open (no static refs
+to 0x888E/0x889C in any bank - computed-pointer access, likely b7).
+
+License font = CHR bank 5, PROVEN by tile render: tiles 0x41/0x42/
+0x43 render A/B/C (1:1 ASCII mapping), tile 0x20 renders digit 0,
+tiles 0x21-0x23 are logo graphics, tile 0x5D is BLANK. License block
+(bank 4 @0x3C87, 0x120B) contains ZERO 0x20 bytes and 204x 0x5D:
+space = 0x5D in 1:1 mapping, digits = 0x20-0x29. Dialogue (0x20
+spaces, zero 0x5D) CANNOT use this font (0x20 would render '0') and
+no CHR bank has blank-0x20 + A-Z (banks 7/13 blank-0x20 are
+sprites/map tiles, verified by render) - so dialogue uses a
+byte->tile translation in its text engine or a remapped font bank
+(open; engine probably in fixed bank b7, unlifted). R4 input: CHR
+bank 5 = title/license font bank (asset-library browser label).
