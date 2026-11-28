@@ -125,3 +125,18 @@ sprites/map tiles, verified by render) - so dialogue uses a
 byte->tile translation in its text engine or a remapped font bank
 (open; engine probably in fixed bank b7, unlifted). R4 input: CHR
 bank 5 = title/license font bank (asset-library browser label).
+
+## 9. CHR roles + palettes from frame snapshots (R4/R5, 2026-11-28)
+
+Same -r method (tools/re/snaps.py). FQ 1800f play tape: pre-game
+screens use chr 4KB {07,06} (title art, 8KB bank 3) then {00,0A}
+(license screen - chr 0x0A = 8KB bank 5 first half CONFIRMS the
+license-font finding: text renders from 8KB bank 5) then {05,05}
+(intro). Gameplay area 1: chr0=0x10 (8KB bank 8 = sprites), chr1=
+0x00 (8KB bank 0 = background) HELD for 660 frames while scroll
+advances (side-scroll, one area). PRG pairs: switchable b3 (sound)
++ b6 (gameplay). Palettes ALL in fixed bank 7 as verbatim tables:
+area-1 @file 0x0488 (cpu 0x8488), pre-game @0x0528/0x0848/0x04A8.
+Dialogue font/CHR swap unobserved (no item events on this tape -
+needs an event-triggering tape, R6). Asset-library labels: sprites
+8KB bank 8, bg 8KB bank 0 (area 1); title font 8KB bank 5.
