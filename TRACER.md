@@ -124,3 +124,40 @@ Next: boot trace -> survey -> first lift.
   pla/pla + (L0000),y vector + jmp ind; table bytes follow each call site).
 - C085 ($0000) dynamic landings mineable from traces when the runtime
   lands (sitescan-class, as JTS bank5). Lift after engine-phase runtime.
+
+## Bank 7 -- fixed-bank OS lift (2026-11-28)
+
+- 20 ranges/2588 insns, 11 clean; 9 blocked: 1x JMP-IND C085 (tail of
+  the C072 trampoline: asl/tay/iny/pla/sta/pla/sta/(L0000),y/jmp ind,
+  PROVEN noreturn), 24 X-CODE (auto fixed/switchable stubs), 3 SYS,
+  14 UNDOC.
+- C072 callers: bank7 CF5C (9-entry table CF62-CF73, $04EB mod-9 via the
+  E307 wrap machine; button-gated via entry_CC5A $F5&$80, dormant in
+  boot+play) + other banks (bank6 84AF; 5143 C072 execs in play).
+- Table extent proven from ROM bytes + E307 mod-9: 9 entries CF74 CF93
+  D098 D0CE D0E3 D0FA D114 D14E D162 (slot handlers over $015C+; entry9
+  would be implausible $5CAD). Dynamics mined from fq_play.bin C085
+  landings, all bank6: 8510 x4360, 862B x8, 8982 x775.
+- VEC vec0000_b7.txt = 9 statics + 3 dynamics. Unobserved in-bank
+  statics -> honest stubs (JTS bank5 precedent); cross-bank dynamics ->
+  stubs (switchable-window runtime is engine-linking work).
+- CF62-CF73 truncated + jmp entry_CF5C self-loop (JTS bank7 pattern).
+  Last table cmp overhangs 1B into CF74, so no resume label; CF74+
+  handlers stay data (dormant misaligned blob, engine-phase work).
+- EXCL x4, all 0 refs + 0 exec boot+play: CF09-CF09 + D908-D908 (lone
+  BRKs), E385-E3EC (dead code island thru E3EC $1C; LE3E8 group kept
+  out by range, LE3ED/LE3F6 data groups auto-drop, E2A5 data reads
+  resolve numerically at runtime), F1C2-F1CB (dead head $FF/$1A).
+- Kept as-is: D088 noreturn tailcall (clean, lifts fine), C3C4 RTI
+  terminator, all X-CODE stubs.
+- Repro: tools/lift/lift_bank7.py (gen_bank VEC+EXCL -> patch snip ->
+  recompute entries/stubs -> gen_addr -> lift). 394 entries, 12 stubs.
+  gen/bank7.c 349KB, gcc -O1 clean.
+
+## Bank 7 smoke (2026-11-28)
+
+- 419 fns in halves: 0-210 return=23 trap=33 timeout=154 BAD=0;
+  210-419 return=73 trap=21 timeout=115 BAD=0.
+  Totals: return=96 trap=54 timeout=269 BAD=0 (timeouts = PPU/hardware
+  waits + CF5C self-jmp; traps via 12 stubs: VEC statics/dynamics +
+  X-CODE switchable/RAM).

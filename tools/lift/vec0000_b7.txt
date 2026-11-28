@@ -1,0 +1,9 @@
+# FQ bank7 vector $0000 dispatch targets (C072 trampoline, tail C085).
+# in-bank statics: CF5C 9-entry table ($04EB mod 9 via E307 machine).
+# entries: CF74 CF93 D098 D0CE D0E3 D0FA D114 D14E D162.
+# (slot handlers over $015C+; dormant button-gated path, 0 exec boot+play).
+# dynamics from fq_play.bin C085 landings, all bank6: 8510/862B/8982.
+# Unobserved in-bank statics become honest stubs first lift (JTS bank5
+# precedent: 90 static-only stub traps); cross-bank dynamics become stubs
+# (switchable-window runtime is engine-linking work, not first lift).
+0000 7 CF74 CF93 D098 D0CE D0E3 D0FA D114 D14E D162 8510 862B 8982

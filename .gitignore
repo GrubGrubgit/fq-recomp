@@ -4,3 +4,4 @@ tools/trace/trace
 __pycache__/
 *.pyc
 *.snip
+gen/.*.txt
