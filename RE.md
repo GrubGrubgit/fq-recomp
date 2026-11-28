@@ -67,3 +67,18 @@ pointer tables for dialogue/events. R2: decode one FQ map row against
 PPU captures. R4/R5: CHR bank roles per area + palette locations
 (asset-library inputs). R6: level-format decoder (needs bootable
 engine for proof).
+
+## 7. Event-record format (bank 5, file 0x088C+, decoded 2026-11-28)
+
+Pointer table at file 0x088C (7 LE entries, CPU = file + 0x8000):
+889C 88BA 88DF 88F9 8913 892F 8957. Records are chains of
+[22 xx | text bytes | FF] lines ending FF FF, where 22 xx shows one
+text line (xx = speaker/face id? C3=Morticia C6=Wednesday C5=Pugsly).
+Entry 0 (Morticia whip): table aims 2 PAST the 22 C3 header, entries
+1-6 aim AT their 22 xx headers - resolve from the event runner code
+(open: find code refs to 889A vs 889C). Example chain (entry 1):
+22 C6 WEDNESDAY GIVES YOU FF 23 0A VICE GRIPS[ FF FF (two lines, one
+event; 23 0A = continuation line?). Pre-table bytes 0x0880-0x088B
+(01 60 01 61 01 63 ...) are a separate small-int structure - shop
+prices/item ids? (open). Pack relevance: EVENT module with speaker
+ids + multi-line chains (dialogue editor shape).
