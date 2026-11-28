@@ -140,3 +140,23 @@ area-1 @file 0x0488 (cpu 0x8488), pre-game @0x0528/0x0848/0x04A8.
 Dialogue font/CHR swap unobserved (no item events on this tape -
 needs an event-triggering tape, R6). Asset-library labels: sprites
 8KB bank 8, bg 8KB bank 0 (area 1); title font 8KB bank 5.
+
+## 10. Fixed-bank orchestration + per-area entity layouts (2026-11-28)
+
+Bank 7 calls the window ONLY via A=bank + JSR LC9D2 + JSR Lxxxx:
+bank 06 -> L9C0A/L9AB2/L9A3B (= TRACER X-CODE C171/C182/C193),
+LACEE/L9AE9/LB63A/L84AF...; bank 05 -> L8009 SOLE site (C246 loop
+with C24E: bank 06 -> LB63A, beq C246); bank 03 -> L8000 (NMI dance);
+bank 04 -> L8000. So ALL bank-5 (event/entity) execution funnels
+through C246 -> L8009 = prg5 entry_8009 -> jmp A66D (big init: PPU
+shadows, zp $D8=05/$EC=06 look like bank-state). Nearby entry_800F
+dispatches on $0508 via L8447 pointer table (8459/84D9/8579/8619) +
+L8453 params - the item/event dispatcher candidate. Runner open.
+Entity block (parser tools/re/fqevt.py): 7 areas, 8 slots each at
+x = 8,16,24,32,40,48,56,64, rows (x, id, 00, 08): area0 ids 1-8,
+area1 1,9,10,11,11,13,14,15, area2 1,9,10,11,11,102,103,104,
+area3 137-143, areas4-6 SHARE target 8CC2 (ids 209-216). 4-word
+headers are (ptr, 0000) pairs, first ptr 0x5128 in areas 0-2
+(header semantics open - 0x51xx is not ROM; RAM/SRAM addrs?).
+Pack relevance: per-area entity-placement tables (enemy/item
+drop editor shape); pre-struct 7 pairs still open (price/item?).
