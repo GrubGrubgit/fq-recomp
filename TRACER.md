@@ -109,3 +109,18 @@ Next: boot trace -> survey -> first lift.
 
 - 146 fns: return=7, trap=61 (all via fixed-bank/EXCL stubs on
   static-only paths), timeout=78 (hardware waits), BAD=0.
+
+## Bank 7 scoped (engine-phase, NOT lifted)
+
+- 20 ranges/2588 insns, 11 clean; 9 blocked: JMP-IND x1 (C085 JMP ($0000)
+  vector dispatch), X-CODE x24 (switchable-bank calls C171 $9c0a / C182 $9ab2
+  / C193 $9a3b / C24B $8009-bank5-sound / C3A8 $8000 / D08B $800c + RAM
+  $20a8/$20c8), SYS x3 (C3C4 NMI-tail RTI, CF09/D908 BRKs), UNDOC x14
+  (CF62-65, E385-cluster, F1C2-cluster: data, TBD).
+- Needs the same 3 runtime designs as JTS bank7: (1) cross-bank calls
+  (fixed bank calls $8000-window targets whose bank varies at runtime),
+  (2) NMI/RTI (entry C364 clean, tail C3C4 blocks), (3) C072 inline-table
+  extents (C072 is bank7\047s noreturn table trampoline used BY bank4/bank6:
+  pla/pla + (L0000),y vector + jmp ind; table bytes follow each call site).
+- C085 ($0000) dynamic landings mineable from traces when the runtime
+  lands (sitescan-class, as JTS bank5). Lift after engine-phase runtime.
