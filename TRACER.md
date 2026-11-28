@@ -79,3 +79,33 @@ Next: boot trace -> survey -> first lift.
 
 - 396 fns: return=86, trap=111 (all via 11 fixed-bank stubs),
   timeout=199 (hardware waits + 84AF self-jmp), BAD=0.
+
+## lift.py ($zp,X) fix (2026-11-28)
+
+- Bank4 exposed a TOOL gap, not a data problem: lift.py never handled
+  indexed-indirect `($zp,X)` (mem_mode/split_mem asserted on the inner
+  comma). JTS/BM banks never used the mode so their copies still lack it.
+  Fix adds a new `indx` kind (pre-index + zp wrap +
+  `RD((zp+X)&FF)|RD((zp+X+1)&FF)<<8`, cycles always 6). Strictly additive:
+  previously-crashing input only, existing behavior unchanged. Backport to
+  jts-recomp/bm-recomp deferred (their lifts are closed and never hit it).
+
+## Bank 4 -- aux engine lift (2026-11-28)
+
+- 22 ranges/2303 insns, 13 clean; 9 blocked ranges ALL dead: 800C-83EC
+  (1000B! C072-noreturn inline table at head like bank6 84AF; all 45 labels
+  zero outside-range refs + zero execution) + 9620/96C1/9728 stragglers +
+  AD92-AE4F cluster (X-CODE JSRs to RAM/stack/data + BRKs, refs local-only)
+  + AE66-AE67 (2B harvest false-positive ora ($18,x), sole ref bpl from dead
+  cluster). EXCL x10 (800C-83EC 9620-9628 96C1-96C4 9728-972A AD92-ADB3
+  ADCB-ADD3 ADD7-ADEF ADF6-AE2B AE4C-AE4F AE66-AE67).
+- Kept: 8003-8005 (trace tentrie) + 8420-9496 + A6AA-AB1C spans.
+  No VEC/ADDRMAP (no JMP-IND; X-CODE sites all inside EXCL dead).
+- Repro: tools/lift/lift_bank4.py. 130 entries + fixed-bank stubs.
+- Lift: gen/bank4.c compiles clean (needs the ($zp,X) fix: AE66-range
+  accessor `ora ($18,x)`).
+
+## Bank 4 smoke (2026-11-28)
+
+- 146 fns: return=7, trap=61 (all via fixed-bank/EXCL stubs on
+  static-only paths), timeout=78 (hardware waits), BAD=0.
