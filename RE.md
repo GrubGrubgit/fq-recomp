@@ -1,0 +1,69 @@
+# Fester's Quest (USA) - reverse-engineering notes
+
+Device-local RE supporting the static recompilation and the multi-game
+data-pack design. Methods are game-agnostic and shared with the Silius
+side (see ../jts-recomp/tools/re/; local copies in tools/re/). The
+cross-game shared-vs-per-game matrix lives in ../jts-recomp/RE.md
+section 7; this file holds Fester facts.
+
+Sources: ../work/roms-new/festers-quest-usa.nes (262160B, crc32
+4a269ab1, MMC1, PRG 8x16KB + CHR 16x8KB) + ../fq-disasm (ROM-PARITY-OK)
++ tracer tapes (tapes/, work/traces/fq_*.bin). Public docs: NONE (no
+Data Crystal pages, no ROM/RAM map). Our disasm + tracer is the only
+source.
+
+## 1. PRG bank inventory
+
+| bank | survey (static) | census | role |
+| 0 | 0 code ranges (ByteTable) | ent 5.11, 120 ascii-runs | ENCODED MAP data (see 2) |
+| 1 | 0 code ranges (ByteTable) | ent 5.06, 179 ascii-runs | ENCODED MAP data (see 2) |
+| 2 | 0 code ranges (ByteTable) | ent 4.76, 172 ascii-runs | ENCODED MAP data (see 2) |
+| 3 | 7 ranges, 1046 insns (lifted) | ~38 APU writes | SOUND driver + note data (see TRACER.md) |
+| 4 | 22 ranges, 2303 insns (lifted) | ent 6.30 | aux engine + license text (see 4) |
+| 5 | 7 ranges, 956 insns (lifted) | dialogue ASCII at 0x089E+ | aux code + EVENT DIALOGUE (see 3) |
+| 6 | 21 ranges, 1497 insns (lifted) | font order string at 0x31E3 | gameplay dispatch + license text (see 4) |
+| 7 | OS lifted, 394 entries | MMC1 init seq | fixed-bank OS: NMI 0xC364, C072 table trampoline (see TRACER.md) |
+
+## 2. Encoded map banks (0-2)
+
+NOT text: the long ASCII-range runs are row-structured map data,
+RLE-like. Recurring shapes: 79..89 edge frames with 8/J/fills
+(0x79/0x38/0x4A), CS_3/CRO/LKB opcode-ish tokens, 4AAAA..5 / 2BBBB..3
+framing. Bank 1 adds %/$/" runs; bank 2 adds &/=/]/X/Y row tokens.
+Hypothesis: per-row opcodes + fills (open: decode one row against a
+tracer PPU capture). Pack consequence: FQ levels need a DECODER, not a
+pointer parser; cross-game map mixing is out of v2 scope (see pack
+notes in project scratch).
+
+## 3. Event dialogue (bank 5, file 0x089E+, plain ASCII, 0x20 space)
+
+MORTICIA GIVES YOU A WHIP[ / WEDNESDAY GIVES YOU ... / PUGSLY GIVES
+YOU TNT[ / MAMA GIVES YOU NOOSES[ / THING GIVES YOU POTIONS[ / THING
+GIVES YOU MISSILES[ / INVISIBLE POTIONS[ ... (0x5B = terminator?,
+verify). These are item-grant event strings: bank 5 = EVENT/DIALOGUE
+module (editor-relevant, localizable). More strings follow 0x0959+.
+Decoders: tools/re/fqascii.py (all-bank scan), tools/re/fqstr.py.
+
+## 4. License text (0x5D = space convention)
+
+Bank 4 file 0x3C87+: ...TELEVISION]CHARACTER]RIGHTS]...]LICENSED]FROM
+]ORION...]LICENSED]BY]NINTENDO]...AMERICA]INC....]]1989]... Bank 6
+repeats the license block. So 0x5D renders as space in the license
+font: TWO text conventions (0x20-space dialogue vs 0x5D-space
+license) - verify glyph mapping against CHR (open). Font order string
+bank 6 file 0x31E3: p0@P backtick p1AQaq2BRbr3CScs4DTd... (tile order).
+
+## 5. Sound driver (bank 3, see TRACER.md)
+
+Only bank with APU writes besides fixed-bank init: 21x STA 0x400x.
+Song data = NOTE DATA islands (0x74/0x72 wave runs, 0xFF terms, 0xC2
+markers) excluded from the lift as data - these are the per-song
+modules (pack-relevant if a song editor is ever scoped).
+
+## 6. Open items
+
+R1: verify [ terminator + 0x5D-space against CHR glyphs; find text
+pointer tables for dialogue/events. R2: decode one FQ map row against
+PPU captures. R4/R5: CHR bank roles per area + palette locations
+(asset-library inputs). R6: level-format decoder (needs bootable
+engine for proof).
