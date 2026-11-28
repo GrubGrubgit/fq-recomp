@@ -55,3 +55,27 @@ Next: boot trace -> survey -> first lift.
 
 - 154 fns: return=59, trap=0 (fully self-contained), timeout=95
   (frame/hardware waits), BAD=0.
+
+## Bank 6 -- gameplay dispatch lift (2026-11-28)
+
+- 21 ranges/1497 insns, 18 clean; blockers 844C-8452 (L844C ora/ora +
+  3 data bytes, bpl target), 84AF-84D3 (C072 inline jump table
+  misdecoded as bpl/sty/stx/dey + \$2B/\$87... table bytes),
+  9D81-9DBB (16 UNDOC + BRK run, jsr LCF09/LD908 into fixed BRKs).
+- 844C + 9D81 unreferenced (self-label) + never executed -> EXCL x2.
+- C072 PROVEN noreturn (fixed-bank trampoline: pla/pla pops return,
+  (L0000),y vector fetch, jmp (L0000); same shape as JTS LC77D/LC7C0).
+  Bytes after jsr LC072 (84C5-84D3 table + bpl) are inline jump-table
+  data (A=\$030E slot value, asl = 2B entries), not code. Fix mirrors
+  JTS bank1: truncate entry_84AF at jsr LC072 + self-jmp (unreachable,
+  timeout-honest); L8507 loop latch kept (live beq path).
+- 84AF executed in play (84AF-84C2) but statically unreferenced ->
+  dynamic-dispatch entry (kept). 844C/9D81 zero execution.
+- Repro: tools/lift/lift_bank6.py (gen_bank EXCL x2 -> patch snip ->
+  recompute entries/stubs -> lift). 385 entries, 11 fixed-bank stubs
+  (L844C ref dies with the table patch).
+
+## Bank 6 smoke (2026-11-28)
+
+- 396 fns: return=86, trap=111 (all via 11 fixed-bank stubs),
+  timeout=199 (hardware waits + 84AF self-jmp), BAD=0.
