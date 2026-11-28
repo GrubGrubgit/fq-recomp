@@ -82,3 +82,17 @@ event; 23 0A = continuation line?). Pre-table bytes 0x0880-0x088B
 (01 60 01 61 01 63 ...) are a separate small-int structure - shop
 prices/item ids? (open). Pack relevance: EVENT module with speaker
 ids + multi-line chains (dialogue editor shape).
+
+## 7. NMI driver (fixed bank, entry 0xC364 - decoded 2026-11-28)
+
+Full reg save (pha/txa/pha/tya/pha); if 0xC0==0xAC: OAM DMA
+(0x2003=00, 0x4014=02); JSR C3FC, C9E8, E0A8, C968; read 0x2002;
+0x2005<-0xFD/0xFC; 0x2000<-0xFF, 0x2001<-0xFE; JSR C053;
+0xC8->0xC3; A=03 JSR LC9D2 (BANK SELECT) + JSR 0x8000 (window call);
+sequence repeats for second bank; frame counter 0xED/0xEE++; 0xC0=0;
+restore, cli, RTI. Same skeleton as JTS C151 (DMA bytes, 0x2002
+ack, scroll/mask/ctrl shadows 0xFC-0xFF identical) with different
+magic (0xC0/0xAC vs 0xF9/0x55) and helper (LC9D2 vs LC6ED): the
+Sunsoft NMI-driver architecture is SHARED, work routines per-game.
+Matrix note: BM differs more (palette upload loop in-NMI, tick
+dispatcher at LEB98/0x12-bit7) - same family, most diverged.
