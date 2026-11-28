@@ -39,3 +39,19 @@ Next: boot trace -> survey -> first lift.
 - fork-per-entry, zero-state, 1s alarm: return=8, trap=57 (all via
   X-CODE/fixed-bank stubs on unexecuted paths), timeout=27 (hardware
   waits), BAD(other)=0. No UB observed (SEGV would count BAD).
+
+## Bank 3 -- sound driver lift (2026-11-28)
+
+- APU scan: 21 STA \$400x (only bank with APU writes besides bank7 init).
+  7 ranges/1046 insns, 3 clean; 4 blocked ranges are song NOTE DATA
+  (\$74/\$72 wave runs, \$FF terms, \$C2 markers; bvs-into-data artifact):
+  A06F-A085, A0C0-A0D5 (incl both SYS BRKs), A105-A107, BD4A-BD54, plus
+  single-byte BBFF. All unreferenced (self-label only; A06F 2nd ref is the
+  misdecoded bvs) + never executed (zero Axxx PCs in boot+play) -> EXCL x5.
+- Kept 8000-86C2 + 8785-8997 fully clean, no JMP-IND/X-CODE: no VEC/ADDRMAP.
+- Repro: tools/lift/lift_bank3.py. Lift: gen/bank3.c compiles clean.
+
+## Bank 3 smoke (2026-11-28)
+
+- 154 fns: return=59, trap=0 (fully self-contained), timeout=95
+  (frame/hardware waits), BAD=0.
