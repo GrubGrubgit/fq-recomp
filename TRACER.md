@@ -7,3 +7,35 @@ ROM: ../work/roms-new/festers-quest-usa.nes (262160B, crc32 4a269ab1, mapper 1/M
 Fixed-bank vectors: NMI $C364 RESET/IRQ $FFF3; stub SEI ; INC $FFF2 ; JMP $C19B.
 
 Next: boot trace -> survey -> first lift.
+
+## Tracer baseline (2026-11-28)
+
+- Boot trace work/traces/fq_boot.bin (600f no-input): 5.8M insns, reset FFF3,
+  599 NMIs. Bank coverage (distinct PCs): b3=400 b5=145 b7=386, rest 0.
+- Gameplay tape tapes/fq_start.tape (3x Start @60/200/400 skips intro,
+  Right @600, 1800f): work/traces/fq_play.bin, 17.4M insns. Coverage:
+  b3=741 b4=120 b5=153 b6=532 b7=1162. Single-Start tapes stall in intro
+  (directional inputs bit-identical); triple-Start reaches real gameplay with
+  heavy MMC1 switching (118k writes vs 36k).
+- tracefeed.py ported from jts-recomp (generic). Union tentries boot+play:
+  b3:1 (8000) b4:1 (8003) b5:1 (8009) b6:277 b7:115. fq-disasm rebuilt,
+  ROM-PARITY-OK (b6 code 2140->3172B, b7 5151->5422B).
+- Banks 0-2 are pure ByteTable (data-only, zero code ranges).
+- APU scan: bank3 has 21 STA $400x (sound driver) + bank7 5 (init).
+
+## Bank 5 -- first lift (2026-11-28)
+
+- 7 ranges/956 insns, 5 clean; blockers AC08 (X-CODE JSR $6A18 SRAM +
+  BRK) + BE30 (2 UNDOC illegals $83/$80 in table data). Both unreferenced
+  (single self-label) + never executed (boot+play exe check) -> EXCL
+  AC08-AC0B + BE30-BE38 (harvest false-positives, same class as JTS b2).
+- No JMP-IND/X-CODE in kept code: no VEC/ADDRMAP. Cross-bank entry:
+  bank7 C24B JSR $8009 (sound init, traced Y in boot+play).
+- Repro: tools/lift/lift_bank5.py (gen_bank EXCL x2 -> lift -> cc).
+- Lift: gen/bank5.c (92 b5_ fns) compiles clean (gcc -O1 -I tools/lift).
+
+## Bank 5 smoke (2026-11-28)
+
+- fork-per-entry, zero-state, 1s alarm: return=8, trap=57 (all via
+  X-CODE/fixed-bank stubs on unexecuted paths), timeout=27 (hardware
+  waits), BAD(other)=0. No UB observed (SEGV would count BAD).
