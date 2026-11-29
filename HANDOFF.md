@@ -122,3 +122,29 @@ RAM<=2) - no regressions.
 New regression tape: tapes/fq_hunt_6000.tape.
 Still unfired CF5C slots: CF93 D098 D0CE D0E3 D0FA D14E D162 ($04EB seen
 at 00/03/06 only; deeper game states needed).
+
+## Tape battery 4: linger_7000 (2026-11-29)
+
+Goal: re-trigger the EB machine (E251/E269 chain) in its home state to
+walk $04EB past 06 toward unfired CF5C slots. Result: machine runs but
+no new slots - and the run decoded the whole machine instead.
+- EB machine (E251/E269/E276/E283/E290, runs every frame in the
+  post-1304 state): each leg samples one $F5 bit and JSRs E307 on held:
+  bit0 Right -> [$10]=03 (+3), bit1 Left -> [$10]=$FD (-3),
+  bit2 Down -> [$10]=$01 (+1), bit3 Up -> [$10]=$FF (-1).
+  ($F5 = bit-reversed pad: $F5.0 = last-read = Right, $F5.7 = first = A;
+  CC5A's A-gate reads $F5.7, which is why hold-A fires CF5C.)
+- $F5 is 0x00 in ~all machine passes; the single fr1401 poll (fresh
+  Right -> $F5=01) drove the only EB advance ever seen (00->03->06 via
+  two E307s + LE31E/E2FA loop-back). Combo tape proved A/B/Select/Start
+  holds can never move EB (they land in $F5 bits 7/6/5/4, unread by the
+  machine). Linger (4400 walls of direction loops) produced zero new
+  polls: polls are game-event-driven, not input-driven.
+- Linger itself: 7000 walls, CF5C x38 (slot0 x1 + slot6/D114 x37),
+  ends $8652 bank3 (new area), engine traps=0, parity 233 walls
+  vram_bad=0 ram_max=2 STRICT PASS (max at fr480, the E1 phase edge).
+  Best stress tape for the slot-6 path to date.
+- New regression tape: tapes/fq_linger_7000.tape.
+- Still unfired: CF93 D098 D0CE D0E3 D0FA D14E D162. Next EB progress
+  needs new game states/areas (fresh polls), not more holds: push past
+  $8652/$8604/$81B4 areas and watch E307 via trace_slots EV.
