@@ -409,6 +409,7 @@ static void b7_vec_0000(void);
 static void b7_L8510(void);
 static void b7_L862B(void);
 static void b7_L8982(void);
+static void b7_L9802(void);
 static void b7_LCF74(void);
 static void b7_LCF93(void);
 static void b7_LD098(void);
@@ -13622,6 +13623,7 @@ static void b7_LB63A(void) { __builtin_trap(); }
 static void b7_L8510(void) { __builtin_trap(); }
 static void b7_L862B(void) { __builtin_trap(); }
 static void b7_L8982(void) { __builtin_trap(); }
+static void b7_L9802(void) { __builtin_trap(); }
 static void b7_LCF74(void) { __builtin_trap(); }
 static void b7_LCF93(void) { __builtin_trap(); }
 static void b7_LD098(void) { __builtin_trap(); }
@@ -13637,6 +13639,7 @@ switch (_v) {
 case 0x8510: b7_L8510(); break;
 case 0x862B: b7_L862B(); break;
 case 0x8982: b7_L8982(); break;
+case 0x9802: b7_L9802(); break;
 case 0xCF74: b7_LCF74(); break;
 case 0xCF93: b7_LCF93(); break;
 case 0xD098: b7_LD098(); break;

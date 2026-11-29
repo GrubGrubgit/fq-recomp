@@ -6,4 +6,4 @@
 # Unobserved in-bank statics become honest stubs first lift (JTS bank5
 # precedent: 90 static-only stub traps); cross-bank dynamics become stubs
 # (switchable-window runtime is engine-linking work, not first lift).
-0000 7 CF74 CF93 D098 D0CE D0E3 D0FA D114 D14E D162 8510 862B 8982
+0000 7 CF74 CF93 D098 D0CE D0E3 D0FA D114 D14E D162 8510 862B 8982 9802

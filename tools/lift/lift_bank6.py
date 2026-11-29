@@ -83,4 +83,36 @@ r2 = subprocess.run(["python3", LIFT + "/lift.py", SNIP, OUT,
     "b6", el, ",".join(stubs)], capture_output=True, text=True)
 print(r2.stdout[-300:])
 print(r2.stderr[-2000:])
+assert r2.returncode == 0, "lift failed"
+s = open(OUT).read()
+NL = chr(10)
+old = "b6_LC072();" + NL + "S = (uint8_t)(S + 2);"
+assert s.count(old) == 1, "L84B3 sites"
+s = s.replace(old, "b6_LC072();" + NL + "return;")
+print("patched L84B3 noreturn")
+i = s.find("static void __attribute__((used)) b6_L9A88(void) {")
+assert i >= 0, "L9A88 missing"
+j = s.find("static void", i + 60)
+blk = s[i:j]
+ob = "b6_L8507(); return;" + NL + "nmi_pc = 0x9A94;"
+assert blk.count(ob) == 1, "L9A88 tail"
+nb = "b6_L8507(); b6_tailchain = 1; return;" + NL + "nmi_pc = 0x9A94;"
+s = s[:i] + blk.replace(ob, nb) + s[j:]
+i = s.find("static void __attribute__((used)) b6_L9AA5(void) {")
+assert i >= 0, "L9AA5 missing"
+j = s.find("static void", i + 60)
+blk = s[i:j]
+ob = "b6_L8507(); return;" + NL + "nmi_pc = 0x9AB1;"
+assert blk.count(ob) == 1, "L9AA5 tail"
+nb = "b6_L8507(); b6_tailchain = 1; return;" + NL + "nmi_pc = 0x9AB1;"
+s = s[:i] + blk.replace(ob, nb) + s[j:]
+o = "b6_entry_9A70();" + NL + "S = (uint8_t)(S + 2);"
+assert s.count(o) == 4, "9A70 sites"
+h = "b6_entry_9A70();"
+t = "S = (uint8_t)(S + 2);"
+c = "if (b6_tailchain) { b6_tailchain = 0; return; }"
+n = h + NL + c + NL + t
+s = s.replace(o, n)
+open(OUT, "w").write(s)
+print("patched b6 tailchain")
 sys.exit(r2.returncode)

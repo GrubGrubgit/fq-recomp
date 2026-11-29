@@ -52,6 +52,8 @@ uint8_t ppu_openbus;
 uint8_t pad_latch1, pad_latch2;
 static int trim_L6CD = 0;
 static int trim_8C00 = 0;
+static int b5_unwind = 0;
+static int b6_tailchain = 0;
 
 static inline void setZN(uint8_t v) {
     P = (uint8_t)((P & 0x7D) | (v == 0 ? 0x02 : 0) | (v & 0x80));
@@ -80,8 +82,8 @@ static inline void ppu_step(void) {
     } else {
         ppu_dot = 0;
         ppu_scan++;
-        if (ppu_scan > 260) { ppu_scan = -1; }
-        else if (ppu_scan == 240) { wall_no++; ppu_frame++; pad_wall = wall_no - 1; { int _pi; presnap2_wall = wall_no; presnap2_cyc = cycles; for (_pi = 0; _pi < 2048; _pi++) presnap2_ram[_pi] = ram[_pi]; presnap2_S = S; presnap2_P = P; presnap2_A = A; presnap2_X = X; presnap2_Y = Y; presnap2_pc = nmi_pc; presnap2_scan = ppu_scan; presnap2_dot = ppu_dot; presnap2_vbl = vblank_on; } } else if (ppu_scan == 241) { if (pad_sample_fn) polled_pad = pad_sample_fn(wall_no); }
+        if (ppu_scan > 260) { ppu_scan = -1; wall_no++; ppu_frame++; pad_wall = wall_no - 1; { int _pi; presnap2_wall = wall_no; presnap2_cyc = cycles; for (_pi = 0; _pi < 2048; _pi++) presnap2_ram[_pi] = ram[_pi]; presnap2_S = S; presnap2_P = P; presnap2_A = A; presnap2_X = X; presnap2_Y = Y; presnap2_pc = nmi_pc; presnap2_scan = ppu_scan; presnap2_dot = ppu_dot; presnap2_vbl = vblank_on; } }
+        else if (ppu_scan == 241) { if (pad_sample_fn) polled_pad = pad_sample_fn(wall_no); }
     }
 }
 static inline void sync_dots(void) {
@@ -166,9 +168,8 @@ static uint8_t RD(uint16_t a) { sync_dots();
             if (vblank_on) { v |= 0x80; }
             ppu_latch = 0;
             sc_latch = 0;
-                        if (ppu_scan == 241 && ppu_dot == 0) { prevent_vbl = 1; }
-            vblank_on = 0;
-            cpu_nmi = 0;
+            if (ppu_scan == 241 && ppu_dot == 0) { prevent_vbl = 1; }
+            /* match tracer: no vblank_on/cpu_nmi clear on 2002 (FQ back-to-back waits) */
             ppu_openbus = (uint8_t)((ppu_openbus & 0x1F) | (v & 0xE0));
             return (uint8_t)(v | (ppu_openbus & 0x1F));
         }
@@ -236,7 +237,7 @@ static void WR(uint16_t a, uint8_t v) { sync_dots();
     if (a == 0x4016) {
         if (v & 1) {
             pad_pos1 = 0; pad_pos2 = 0;
-            if (pad_sample_fn) { uint8_t live = polled_pad; pad_latch1 = live; pad_latch2 = 0; pad_bits = live; }
+            if (pad_sample_fn) { uint8_t live = polled_pad; pad_latch1 = live; pad_latch2 = live; pad_bits = live; }
             else { pad_latch1 = 0; pad_latch2 = 0; }
         }
         strobe = v & 1;
