@@ -98,3 +98,27 @@ Other 7 CF5C slots (CF93 D098 D0CE D0E3 D0FA D14E D162) still unobserved;
 pulse/wander suggest advancing $04EB past 06 needs deeper game states.
 Select/Start holds park at $C006/$8807 (tracer-only probes, not committed).
 Sweep tooling + out bins live in session HOME ~/tapework (not in repo).
+
+## Tape battery 3: bank4 window vector 8006 (2026-11-29)
+
+Hunt tape (travel legs + A-pulses to 6000 walls) trapped the engine at
+wall 1393: TRAP b7_L8006 (nmi_pc=C340) - LC33B's JSR $8006 with bank 4
+mapped, and no bank provided a window entry for $8006 (trap stub).
+Tracer ground truth: 4 lifetime $8006 hits; the wall-1391 one runs bank-4
+code 8006 -> A7C4 -> C088 -> C000 -> C004/C006 NMI-spin. ROM bytes:
+$8006 = JMP $A7C4 (3B vector hiding in the $8006-$800B ByteTable gap;
+$8009 = JMP $A84D sibling left as data). A7C4 itself was already lifted
+(b4_entry_A7C4); only the window entry was missing (9802 precedent).
+Fix: fq-disasm tentries/prg4.tentries += 8006 (rebuilt, ROM-PARITY-OK);
+relift bank4 adds b4_entry_8006 (pure +10 lines: JMP A7C4 tail-call);
+build_combined gains "8006 4 entry_8006" + 14th window dispatcher
+win_8006 (was trap stub), 0 diagnostics.
+Verification: hunt tape 6000 walls traps=0; parity 200 walls vram_bad=0,
+ram_max=3 at exactly one wall (fr 2010: $001C/$00ED/$01FA, regs+VRAM
+identical, clean before/after - NMI-spin sampling-phase edge, same class
+as the E1 2B budget). Run with --ram-max 3. E1 baseline + wander_3000
+re-verified with this code: identical PASS (60/100 walls, VRAM 0,
+RAM<=2) - no regressions.
+New regression tape: tapes/fq_hunt_6000.tape.
+Still unfired CF5C slots: CF93 D098 D0CE D0E3 D0FA D14E D162 ($04EB seen
+at 00/03/06 only; deeper game states needed).

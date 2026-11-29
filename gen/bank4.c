@@ -94,6 +94,7 @@ static void b4_LAA68(void);
 static void b4_LAAD2(void);
 static void b4_LAB1C(void);
 static void b4_entry_8003(void);
+static void b4_entry_8006(void);
 static void b4_entry_8420(void);
 static void b4_entry_84EA(void);
 static void b4_entry_86B2(void);
@@ -153,6 +154,15 @@ cycles += 3;
 b4_entry_A6AA(); return;
 nmi_pc = 0x8006;
 nmi_poll("b4_entry_8003");
+}
+static void __attribute__((used)) b4_entry_8006(void) {
+nmi_pc = 0x8006;
+nmi_poll("b4_entry_8006");
+nmi_poll("b4_entry_8006");
+cycles += 3;
+b4_entry_A7C4(); return;
+nmi_pc = 0x8009;
+nmi_poll("b4_entry_8006");
 }
 static void __attribute__((used)) b4_entry_8420(void) {
 nmi_pc = 0x8420;
