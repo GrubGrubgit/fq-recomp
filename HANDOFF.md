@@ -78,3 +78,23 @@ slot handler, lifted, fixed, and verified to parity.
   window dispatchers at link time; default trap stays for truly
   unknown vectors.
 
+
+## Tape battery 2 (2026-11-29, committed with this handoff)
+
+Button sweep (14 FQ tapes, tracer slot-counters): only A-bearing tapes
+fire CF5C (hold_A x1, pulse_A x5, pulse_A_noright x5, mash x4, wander x2);
+Right/Left/Up/Down/B/Right+B/Select/Start holds never fire it. All CF5C
+hits carry $04EB=00 (E307/E2FA never run) EXCEPT the wander tape.
+
+New regression tapes (all engine-traps=0, parity_check PASS vram=0 ram<=2):
+- tapes/fq_pulse_a.tape: 5x A-pulses over Right, 1600 walls. CF5C x5,
+  all EB=00 (slot 0 repeatability). compared=53 PASS.
+- tapes/fq_wander_3000.tape: mixed inputs to 3000 walls. CF5C x2
+  (EB=00 then EB=06), E2FA x2 E307 x2, FIRST slot-6 activation
+  (D114 x1, $0162>=6 path). Ends $81B4 bank3. compared=100 PASS.
+- tapes/fq_soak_right_3000.tape: Right held to 3000 walls, no CF5C.
+  Ends $81B1 bank3. compared=100 PASS (long-soak baseline).
+Other 7 CF5C slots (CF93 D098 D0CE D0E3 D0FA D14E D162) still unobserved;
+pulse/wander suggest advancing $04EB past 06 needs deeper game states.
+Select/Start holds park at $C006/$8807 (tracer-only probes, not committed).
+Sweep tooling + out bins live in session HOME ~/tapework (not in repo).
