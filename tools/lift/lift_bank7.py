@@ -2,15 +2,22 @@
 # 20 ranges/2588 insns, 11 clean; 9 blocked:
 # - C085 JMP ($0000): tail of the C072 trampoline (asl/tay/iny/pla/sta/
 #   pla/sta/(L0000),y/jmp ind, PROVEN noreturn). Callers: bank7 CF5C
-#   (9-entry table, $04EB mod-9 via E307; button-gated via CC5A, dormant
-#   in boot+play) + other banks (bank6 84AF; 5143 C072 execs in play).
+#   (9-entry table, $04EB mod-9 via E307; button-gated via CC5A: fires
+#   once w/ A held (hold-A tape, wall ~601) + other banks (bank6 84AF;
+#   5143 C072 execs in play on E1 tape).
 #   VEC vec0000_b7.txt = 9 statics + 3 dynamics (8510/862B/8982 bank6).
 #   Unobserved statics -> honest stubs (JTS bank5 precedent); cross-bank
 #   dynamics -> stubs (switchable-window runtime is engine-linking work).
-# - CF62-CF73: 18B table after noreturn jsr C072 (4x .byte gap + tya /
-#   4x bne / 3x cmp misdecodes; last cmp overhangs 1B into CF74, so no
-#   resume label possible) -> truncate + jmp entry_CF5C self-loop.
-#   Resume/handlers CF74+ stay data (dormant misaligned blob).
+# - CF62-CF73: 18B vector table after noreturn jsr C072 (da65 linear
+#   misdecode: 4x .byte + tya / 4x bne / 3x cmp, last cmp overhangs 1B
+#   into CF74, so entry_CF74 lands on a := alias). CF74 ACTIVATED by
+#   hold-A tape (wall ~601, cf5c=1): true bytes CF74-CF92 are LDA $015C /
+#   CMP #$02 / BCS / RTS / LDX $CB / DEX / BEQ / RTS / DEC $015C /
+#   LDA #$19 / STA $EC / LDA #$03 / STA $CB / LDA #$34 / JSR $C3C5 / RTS
+#   (31B, ends exactly at CF93; hand-verified from ROM bytes + tracer).
+#   Lift splices this true listing (table -> jmp entry_CF5C self-loop
+#   + entry_CF74). Other 8 slots (CF93 D098 D0CE D0E3 D0FA D114 D14E
+#   D162) auto-lifted from new prg7.tentries seeds (ROM-PARITY-OK).
 # - CF09 / D908: lone BRKs, 0 refs + 0 exec -> EXCL.
 # - E385-E3EC: dead code island (thru E3EC $1C; LE3E8 group is (X-CODE RAM jsrs + UNDOC singles), 0 refs
 #   + 0 exec -> EXCL code part; data groups LE3E8+ auto-drop as data.
@@ -66,33 +73,35 @@ while True:
         break
     e -= 1
 assert ent == "entry_CF5C", "enclosing " + ent
-j = i + 1
-used = 0
-while used < 19:
-    ln = lines[j]
-    if is_gap(ln):
-        used += gap_bytes(ln)
-        j += 1
-        continue
-    b = bare(ln)
-    if b == "tya":
-        used += 1
-        j += 1
-        continue
-    if b.startswith("bne" + SP) or b.startswith("bne" + TAB):
-        used += 2
-        j += 1
-        continue
-    if b.startswith("cmp" + SP) or b.startswith("cmp" + TAB):
-        used += 2
-        j += 1
-        continue
-    raise AssertionError("table parse stuck at: " + ln[:60])
-assert used == 19, "table bytes " + str(used)
-assert is_gap(lines[j]), "resume not gap: " + lines[j][:60]
-lines[i + 1:j] = ["        jmp" + SP + SP + SP + SP + "entry_CF5C"]
+k = None
+for idx in range(i + 1, len(lines)):
+    if lines[idx].strip() == "entry_CF93:":
+        k = idx
+        break
+assert k is not None and k > i + 1, "entry_CF93 anchor missing"
+cf74 = ["        jmp" + SP + SP + SP + SP + "entry_CF5C",
+    "entry_CF74:",
+    "        lda     $015C",
+    "        cmp     #$02",
+    "        bcs     LCF7C",
+    "        rts",
+    "LCF7C:",
+    "        ldx     $CB",
+    "        dex",
+    "        beq     LCF82",
+    "        rts",
+    "LCF82:",
+    "        dec     $015C",
+    "        lda     #$19",
+    "        sta     $EC",
+    "        lda     #$03",
+    "        sta     $CB",
+    "        lda     #$34",
+    "        jsr     entry_C3C5",
+    "        rts"]
+lines[i + 1:k] = cf74
+print("snip patched: CF5C table + CF74 misdecode replaced by true CF74 handler")
 open(SNIP, "w").write(NL.join(lines) + NL)
-print("snip patched: CF62-CF73 table neutralized (19B incl 1B overhang)")
 def islab(ln):
     return ln and ln[0] not in (SP, TAB, SEMI, ".") and ":" in ln.strip()
 def labaddr(nm):
@@ -157,4 +166,11 @@ r2 = subprocess.run(["python3", LIFT + "/lift.py", SNIP, OUT,
     capture_output=True, text=True)
 print(r2.stdout[-300:])
 print(r2.stderr[-2000:])
+if r2.returncode == 0:
+    s = open(OUT).read()
+    old = "b7_entry_C072();" + NL + "S = (uint8_t)(S + 2);"
+    assert s.count(old) == 1, "CF5C sites"
+    s = s.replace(old, "b7_entry_C072();" + NL + "return;")
+    open(OUT, "w").write(s)
+    print("patched CF5C noreturn (C072 tail-dispatch; edge-trace wall601: CF5C CF74 RTS->CC63, cc62 never)")
 sys.exit(r2.returncode)
