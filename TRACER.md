@@ -191,3 +191,37 @@ Next: boot trace -> survey -> first lift.
   to D2F9 366x, EAC0 to bank4 LA70D (p10=0156, p16=A838) 196x, bank6 8572
   chain (p10=03XX, p16=9DB3) 1259x. ($16) never D613 on stock. Sites: 24
   bank4 + 9 bank5 + 11 bank6 tramp call sites enumerated.
+
+## Full-TAS A/B proof + C319 cycle fix (2026-11-30)
+
+TAS tape t2949-raw.tape (70845 frames, community .fm2 movie) runs the
+port engine to completion: `eng_run ROM TAPE 70845` ->
+`target frames reached: nmis=70845 wall=70846 traps=0` (proof log in
+session scratch-replay/fq70845-proof.log). No traps (every code path
+the movie touches is lifted), no hangs, no C-stack burst.
+
+C-stack leak fixed at the lift level: the main-loop cycle
+C319->C334->C2B5->C2C2->C2D4->C2DE->C2E1->C2ED->C2FC->C319 retained
+~9 native frames per iteration (~900 B/wall), bursting 8 MB ~10k
+walls. Fix (lift_bank7.py post-pass): LC2FC back edge becomes
+`if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }`
+against a setjmp trampoline wrapping C319 entry; any nested C319 entry
+restarts the loop instead of nesting. The guard matters: LC2FC\'s
+fall-through can fire before the wrapper is ever entered (mid-cycle
+entry via C284/C29D, Z-flag path selection) -- unconditional longjmp
+segfaults on the unset jmp_buf (seen live=0 at TAS wall 49). First pass
+enters normally, later passes unwind to the top. Stack is flat forever.
+Also repaired in the script: missing `wrap = ""` init and a stray quote
+in the `#include "runtime.h"` splice anchor.
+
+Parity vs tracer, TAS tape, final binary (engine 3000 walls +
+`trace ROM OUT 3000 100 -r TRSNAP 30 TAPE`, compared=100): walls 0-419
+strict PASS (ram<=2, vram=0, E1 budget); at wall ~449 RAM diverges
+(101 diffs, OAM page $2xx 57 + zero-page 17 -- NMI/sprite phase, same
+as the documented JTS OAM verdict) with VRAM still identical; walls
+480-3000 run ram 5-78 with 4/100 frames showing small VRAM diffs
+(fr 540/630/720/810: 19/11/6/9). Functional verdict: the port plays
+the entire movie fault-free; bitwise parity holds through boot/title
+and relaxes to flow-equivalence in active gameplay (cycle-exact PPU
+timing is out of scope). 9B5B/9B06 X-step avalanche stays an open
+divergent-path note, not hit by any tape.

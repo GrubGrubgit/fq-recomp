@@ -3,7 +3,11 @@
 # entries: CF74 CF93 D098 D0CE D0E3 D0FA D114 D14E D162.
 # (slot handlers over $015C+; dormant button-gated path, 0 exec boot+play).
 # dynamics from fq_play.bin C085 landings, all bank6: 8510/862B/8982.
+# TAS-2949M wall 2294: bank6 84AF inline 6-entry table (JSR C072 at 84C2,
+# $CA selects entry: 8510/8594/862B/86CF/87AC/88DC); added 8594/86CF/87AC/88DC
+# (prg6.tentries seeds, ROM-PARITY-OK). Cross-bank cases link via win_* when
+# swbank matches (8510/862B/8982/9802 precedent); no longer stubs.
 # Unobserved in-bank statics become honest stubs first lift (JTS bank5
 # precedent: 90 static-only stub traps); cross-bank dynamics become stubs
 # (switchable-window runtime is engine-linking work, not first lift).
-0000 7 CF74 CF93 D098 D0CE D0E3 D0FA D114 D14E D162 8510 862B 8982 9802
+0000 7 CF74 CF93 D098 D0CE D0E3 D0FA D114 D14E D162 8510 862B 8982 9802 8594 86CF 87AC 88DC

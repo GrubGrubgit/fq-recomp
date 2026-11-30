@@ -137,7 +137,7 @@ def mem_mode(arg):
     return (False, 'dir', None, num_of_expr(a))
 LOAD_OPS = set(['lda', 'ldx', 'ldy', 'and', 'eor', 'ora', 'adc', 'sbc', 'cmp'])
 LOAD_SWAP_OPS = LOAD_OPS | set(['bit', 'cpx', 'cpy'])
-STORE_OPS = set(['sta', 'stx', 'sty'])
+STORE_OPS = set(['sta', 'stx', 'sty', 'sax'])
 RMW_OPS = set(['dec', 'inc', 'asl', 'lsr', 'rol', 'ror'])
 IMP2 = set(['tax', 'tay', 'txa', 'tya', 'tsx', 'txs', 'inx', 'dex', 'iny', 'dey', 'clc', 'sec', 'cli', 'sei', 'cld', 'sed', 'clv', 'nop'])
 _KNOWN_CYC = LOAD_OPS | STORE_OPS | RMW_OPS | IMP2 | set(['cpx', 'cpy', 'bit', 'pha', 'php', 'pla', 'plp'])
@@ -212,7 +212,7 @@ def op_len(op, arg):
     base = a[:-2] if (low.endswith(',x') or low.endswith(',y')) else a
     n = num_of_expr(base)
     if n is None: return 2
-    if low.endswith(',y') and n < 0x100 and op in ('sta', 'lda', 'cmp', 'and', 'eor', 'ora', 'adc', 'sbc'):
+    if low.endswith(',y') and n < 0x100 and op in ('sta', 'lda', 'cmp', 'and', 'eor', 'ora', 'adc', 'sbc', 'sax'):
         return 3
     return 2 if n < 0x100 else 3
 asm_path, out_path, bank, entry_arg = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
@@ -576,6 +576,9 @@ for raw in lines:
         out.append(wr_of(arg, 'Y'))
     elif op == 'sta':
         out.append(wr_of(arg, 'A'))
+    elif op == 'sax':
+        # SAX undoc: M = A & X, N/Z from result
+        out.append('{ uint8_t _v = (uint8_t)(A & X); %s setZN(_v); }' % wr_of(arg, '_v'))
     elif op == 'and':
         out.append('{ uint8_t _m = %s; A = (uint8_t)(A & _m); setZN(A); }' % (imm_of(arg) if arg.startswith('#') else rd_of(arg)))
     elif op == 'eor':
@@ -602,6 +605,9 @@ for raw in lines:
         out.append('{ uint8_t _v = (uint8_t)(%s - 1); %s setZN(_v); }' % (rd_of(arg), wr_of(arg, '_v')))
     elif op == 'inc':
         out.append('{ uint8_t _v = (uint8_t)(%s + 1); %s setZN(_v); }' % (rd_of(arg), wr_of(arg, '_v')))
+    elif op == 'bit' and arg.startswith('#'):
+        # BIT imm undoc: Z only, N/V preserved
+        out.append('{ uint8_t _m = %s; P = (uint8_t)((P & 0xFD) | (((A & _m) == 0) ? 0x02 : 0)); }' % imm_of(arg))
     elif op == 'bit':
         out.append('{ uint8_t _m = %s; P = (uint8_t)((P & 0x3D) | (_m & 0xC0) | (((A & _m) == 0) ? 0x02 : 0)); }' % rd_of(arg))
     elif op == 'adc':

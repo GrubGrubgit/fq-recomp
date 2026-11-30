@@ -107,7 +107,7 @@ assert blk.count(ob) == 1, "L9AA5 tail"
 nb = "b6_L8507(); b6_tailchain = 1; return;" + NL + "nmi_pc = 0x9AB1;"
 s = s[:i] + blk.replace(ob, nb) + s[j:]
 o = "b6_entry_9A70();" + NL + "S = (uint8_t)(S + 2);"
-assert s.count(o) == 4, "9A70 sites"
+assert s.count(o) == 8, "9A70 sites (4 old + 84AF-table 8594/86CF/87AC/88DC)"
 h = "b6_entry_9A70();"
 t = "S = (uint8_t)(S + 2);"
 c = "if (b6_tailchain) { b6_tailchain = 0; return; }"

@@ -1,4 +1,6 @@
 #include "runtime.h"
+#include <setjmp.h>
+static jmp_buf c319_jb; static int c319_live;
 static void b7_LC004(void);
 static void b7_LC024(void);
 static void b7_LC030(void);
@@ -450,7 +452,11 @@ static void b7_LACEE(void);
 static void b7_LB63A(void);
 static void b7_vec_0000(void);
 static void b7_L8510(void);
+static void b7_L8594(void);
 static void b7_L862B(void);
+static void b7_L86CF(void);
+static void b7_L87AC(void);
+static void b7_L88DC(void);
 static void b7_L8982(void);
 static void b7_L9802(void);
 static void b7_entry_CF74(void);
@@ -2443,7 +2449,7 @@ nmi_pc = 0xC309;
 nmi_poll("b7_LC2FC");
 nmi_poll("b7_LC2FC");
 cycles += 3;
-b7_entry_C319(); return;
+if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }
 nmi_pc = 0xC30C;
 nmi_poll("b7_LC2FC");
 }
@@ -2491,7 +2497,18 @@ nmi_poll("b7_LC30C");
 b7_entry_C319();
 return;
 }
+static void b7_entry_C319_body(void);
 static void __attribute__((used)) b7_entry_C319(void) {
+if (!c319_live) {
+c319_live = 1;
+setjmp(c319_jb);
+b7_entry_C319_body();
+c319_live = 0;
+return;
+}
+if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }
+}
+static void b7_entry_C319_body(void) {
 nmi_pc = 0xC319;
 nmi_poll("b7_entry_C319");
 nmi_poll("b7_entry_C319");
@@ -15021,14 +15038,22 @@ static void b7_L9C0A(void) { __builtin_trap(); }
 static void b7_LACEE(void) { __builtin_trap(); }
 static void b7_LB63A(void) { __builtin_trap(); }
 static void b7_L8510(void) { __builtin_trap(); }
+static void b7_L8594(void) { __builtin_trap(); }
 static void b7_L862B(void) { __builtin_trap(); }
+static void b7_L86CF(void) { __builtin_trap(); }
+static void b7_L87AC(void) { __builtin_trap(); }
+static void b7_L88DC(void) { __builtin_trap(); }
 static void b7_L8982(void) { __builtin_trap(); }
 static void b7_L9802(void) { __builtin_trap(); }
 static void b7_vec_0000(void) {
 uint16_t _v = (uint16_t)(RD(0x0000) | ((uint16_t)RD(0x0001) << 8));
 switch (_v) {
 case 0x8510: b7_L8510(); break;
+case 0x8594: b7_L8594(); break;
 case 0x862B: b7_L862B(); break;
+case 0x86CF: b7_L86CF(); break;
+case 0x87AC: b7_L87AC(); break;
+case 0x88DC: b7_L88DC(); break;
 case 0x8982: b7_L8982(); break;
 case 0x9802: b7_L9802(); break;
 case 0xCF74: b7_entry_CF74(); break;

@@ -173,4 +173,37 @@ if r2.returncode == 0:
     s = s.replace(old, "b7_entry_C072();" + NL + "return;")
     open(OUT, "w").write(s)
     print("patched CF5C noreturn (C072 tail-dispatch; edge-trace wall601: CF5C CF74 RTS->CC63, cc62 never)")
+    # C319 main-loop cycle trampoline (TAS-2949M needs 70k+ walls:
+    # C319->C334->C2B5->C2C2->C2D4->C2DE->C2E1->C2ED->C2FC->C319 tail-call
+    # cycle, ~1 iter/wall, never exits; at -O0 each iter retains 9 C frames
+    # -> 8MB stack bursts ~10k walls. HW JMP back-edge is stack-neutral.
+    # Fix: longjmp the LC2FC back edge to a setjmp trampoline at C319 entry;
+    # the body then runs stack-flat. b5_unwind precedent covers one-shot
+    # resets; this covers a perpetual main-loop cycle.)
+    s = open(OUT).read()
+    old_be = "b7_entry_C319(); return;" + NL + "nmi_pc = 0xC30C;"
+    assert s.count(old_be) == 1, "LC2FC back edge"
+    s = s.replace(old_be, "if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }" + NL + "nmi_pc = 0xC30C;")
+    old_def = "static void __attribute__((used)) b7_entry_C319(void) {"
+    wrap = ""
+    assert s.count(old_def) == 1, "C319 def"
+    wrap += "static void b7_entry_C319_body(void);" + NL
+    wrap += "static void __attribute__((used)) b7_entry_C319(void) {" + NL
+    wrap += "if (!c319_live) {" + NL
+    wrap += "c319_live = 1;" + NL
+    wrap += "setjmp(c319_jb);" + NL
+    wrap += "b7_entry_C319_body();" + NL
+    wrap += "c319_live = 0;" + NL
+    wrap += "return;" + NL
+    wrap += "}" + NL
+    wrap += "if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }" + NL
+    wrap += "}" + NL
+    wrap += "static void b7_entry_C319_body(void) {"
+    s = s.replace(old_def, wrap)
+    old_inc = '#include "runtime.h"'
+    assert s.count(old_inc) == 1, "inc"
+    s = s.replace(old_inc, old_inc + NL + "#include <setjmp.h>" + NL + "static jmp_buf c319_jb; static int c319_live;")
+    open(OUT, "w").write(s)
+    print("patched C319 cycle trampoline (LC2FC back-edge longjmp)")
+
 sys.exit(r2.returncode)
