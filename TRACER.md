@@ -161,3 +161,33 @@ Next: boot trace -> survey -> first lift.
   Totals: return=96 trap=54 timeout=269 BAD=0 (timeouts = PPU/hardware
   waits + CF5C self-jmp; traps via 12 stubs: VEC statics/dynamics +
   X-CODE switchable/RAM).
+
+## R2 even-routine hang probe (2026-11-30, spawner clean, hang downstream)
+
+- D613 pointer table is file-bank-7[0x1613] (FQ has 8 PRG banks; bank7 fixed
+  at $C000; $C000+0x1613=$D613). 24 entries: idx0-10 stride 0x25, idx11 D7C6,
+  idx12 D7E7, idx13 D80C, then D831..D97A. Blobs pack contiguously, each
+  FF-terminated (D7E7 len 37 = 9 recs + FF; D80C immediately after).
+- The 24 programs are BYTECODE DATA for the lifted CA0F interpreter, not code:
+  zero $D600-$D9FF symbols in the TU, zero vec0000 hits, vec_0000 default is
+  trap. Header phrase 24 routines now reads 24 group-bytecode programs.
+- Forced-D613 probe (combined.c-only taps, gcc -O0, trap-free to 800 walls
+  both runs): ($16)=D613 forced at CCE7 entry (CC path only) + 04F5 forced to
+  12/13 at CA0F entry when ($10)==$04F0 with save/restore. 366 D613 calls each.
+- Result IDENTICAL mechanics: 10 CA2A (9 recs + FF) / 9 CA35 / 1 clean CA0E
+  per call, all 366 calls, both blobs. Slot dumps ($0200-$0223 + EF/1A/1B)
+  differ only in the b3 column, tracking blob b3 deltas. Excluding the forced
+  byte, the two runs are byte-identical (rec 166x70007800 + 200x70007900 both).
+- Verdict: spawner terminates cleanly for both programs. The even>=12 hard
+  hang (no NMI edges, no trap) is DOWNSTREAM of spawning and needs natural
+  late-game D613 context ($015B!=0, identically 0 on all current tapes through
+  8000 walls). Fail-closed editor rule (even>=12 refused) stands.
+- Method notes: ROM CODE patches cannot affect lifted execution (control flow
+  is compiled C); only DATA reads see the ROM. A prior BEQ patch was also
+  off-by-one (patched 117998-117999, the branch offset + next opcode, instead
+  of the BEQ at 117997-117998). runtime.h hot paths stay pristine (a one-line
+  WR rewrite flips boot under clang-21 -O0). combined.c-only taps are safe.
+- Stock CA0F provenance (800 walls, 2187 calls): CC CDBA to D43F 366x, D29F
+  to D2F9 366x, EAC0 to bank4 LA70D (p10=0156, p16=A838) 196x, bank6 8572
+  chain (p10=03XX, p16=9DB3) 1259x. ($16) never D613 on stock. Sites: 24
+  bank4 + 9 bank5 + 11 bank6 tramp call sites enumerated.
