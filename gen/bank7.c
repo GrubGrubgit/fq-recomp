@@ -1,6 +1,5 @@
 #include "runtime.h"
-#include <setjmp.h>
-static jmp_buf c319_jb; static int c319_live;
+static int c319_live; static int c319_restart;
 static void b7_LC004(void);
 static void b7_LC024(void);
 static void b7_LC030(void);
@@ -2449,7 +2448,7 @@ nmi_pc = 0xC309;
 nmi_poll("b7_LC2FC");
 nmi_poll("b7_LC2FC");
 cycles += 3;
-if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }
+if (c319_live) { c319_restart = 1; return; } else { b7_entry_C319(); return; }
 nmi_pc = 0xC30C;
 nmi_poll("b7_LC2FC");
 }
@@ -2499,14 +2498,10 @@ return;
 }
 static void b7_entry_C319_body(void);
 static void __attribute__((used)) b7_entry_C319(void) {
-if (!c319_live) {
+if (c319_live) { c319_restart = 1; return; }
 c319_live = 1;
-setjmp(c319_jb);
-b7_entry_C319_body();
+do { c319_restart = 0; b7_entry_C319_body(); } while (c319_restart);
 c319_live = 0;
-return;
-}
-if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }
 }
 static void b7_entry_C319_body(void) {
 nmi_pc = 0xC319;

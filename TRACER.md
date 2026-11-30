@@ -225,3 +225,18 @@ the entire movie fault-free; bitwise parity holds through boot/title
 and relaxes to flow-equivalence in active gameplay (cycle-exact PPU
 timing is out of scope). 9B5B/9B06 X-step avalanche stays an open
 divergent-path note, not hit by any tape.
+
+## Addendum: restart-flag replaces setjmp (2026-11-30, same day)
+
+The setjmp/longjmp trampoline above is native-only: wasm freestanding
+has no setjmp.h (build_fq.sh fatal). Replaced with a pure-C
+restart-flag: LC2FC back edge sets `c319_restart=1` and returns; the
+existing tail-call chain (`call; return;` / fall-off-end at every one
+of the 9 unwind links -- verified, the cycle JSRs all return during
+forward execution) cascades back to a `do { body(); } while (restart)`
+wrapper. Semantically identical to the jump, zero non-portable calls.
+Flag binary reproduces the longjmp binary SNAP-BYTE-IDENTICAL over
+3000 TAS walls (cmp clean), then completes the full 70845-wall movie
+itself (`nmis=70845 wall=70846 traps=0`). Parity characterization
+unchanged. fq.wasm rebuilt on this TU (traps 17->21: the +4 are the new
+88DC-family dispatcher defaults, honest unreached-stub traps).

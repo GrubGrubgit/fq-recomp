@@ -183,27 +183,23 @@ if r2.returncode == 0:
     s = open(OUT).read()
     old_be = "b7_entry_C319(); return;" + NL + "nmi_pc = 0xC30C;"
     assert s.count(old_be) == 1, "LC2FC back edge"
-    s = s.replace(old_be, "if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }" + NL + "nmi_pc = 0xC30C;")
+    s = s.replace(old_be, "if (c319_live) { c319_restart = 1; return; } else { b7_entry_C319(); return; }" + NL + "nmi_pc = 0xC30C;")
     old_def = "static void __attribute__((used)) b7_entry_C319(void) {"
     wrap = ""
     assert s.count(old_def) == 1, "C319 def"
     wrap += "static void b7_entry_C319_body(void);" + NL
     wrap += "static void __attribute__((used)) b7_entry_C319(void) {" + NL
-    wrap += "if (!c319_live) {" + NL
+    wrap += "if (c319_live) { c319_restart = 1; return; }" + NL
     wrap += "c319_live = 1;" + NL
-    wrap += "setjmp(c319_jb);" + NL
-    wrap += "b7_entry_C319_body();" + NL
+    wrap += "do { c319_restart = 0; b7_entry_C319_body(); } while (c319_restart);" + NL
     wrap += "c319_live = 0;" + NL
-    wrap += "return;" + NL
-    wrap += "}" + NL
-    wrap += "if (c319_live) longjmp(c319_jb, 1); else { b7_entry_C319(); return; }" + NL
     wrap += "}" + NL
     wrap += "static void b7_entry_C319_body(void) {"
     s = s.replace(old_def, wrap)
     old_inc = '#include "runtime.h"'
     assert s.count(old_inc) == 1, "inc"
-    s = s.replace(old_inc, old_inc + NL + "#include <setjmp.h>" + NL + "static jmp_buf c319_jb; static int c319_live;")
+    s = s.replace(old_inc, old_inc + NL + "static int c319_live; static int c319_restart;")
     open(OUT, "w").write(s)
-    print("patched C319 cycle trampoline (LC2FC back-edge longjmp)")
+    print("patched C319 cycle trampoline (LC2FC back-edge restart-flag)")
 
 sys.exit(r2.returncode)
