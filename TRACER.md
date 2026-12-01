@@ -265,3 +265,24 @@ unchanged. fq.wasm rebuilt on this TU (traps 17->21: the +4 are the new
   game-correctness past ~wall 8000. Next: identify the halt
   (doorway/event/death?) via building-entry tape + targeted probes of the
   transition code and mode flag.
+
+## Freeze root-cause hunt 2026-12-01 (Fester boxed at right room edge)
+- Fork tapes from wall 7780 (movie inputs replaced): hold-UP (0x10) never
+  moves (stays 176/79); hold-RIGHT (0x80) moves 176->248 then parks.
+  Movement/scroll engine WORKS in-port; Fester is boxed in scx 120..248,
+  scy 79, walking-in-place animation cycling, OAM frozen otherwise.
+- Mesen oracle at same walls: agrees exactly at 8100 (78/4f both) and at
+  8700 (248/4f both, same Fester OAM x/y, different anim tiles), then exits
+  (9000: 78/87; later 0/0 = new room). Port never crosses scx~248.
+- Window-call pattern per wall IDENTICAL healthy vs frozen (9C0A, 9AE9,
+  8000, 84AF, 8510x5, 88DC); full control path identical (gdb bt equal at
+  5000/9000 down to NMI). Divergence is pure data: position drift precedes
+  the park ($303: port 62 vs mesen 75 at 7800, 9a vs ad at 8100).
+- Suspects: (a) 1px-class drift (RNG/enemy phase) puts port Fester on the
+  wrong side of the exit-gap collision; (b) mistranslated collision/map
+  reader on the exit tiles. $0508==0 both sides; $015B==0 (no D613 path);
+  wave selector cycles normally; health $4E5==2 both (not death).
+- Tape harness caveat found in parallel: test engine_main capped tapes at
+  8192 walls (inputs read 0 past it) in BOTH games. Bumped to 131072 and
+  rebuilt all four native binaries (+g debug variants). JTS 28k "proof"
+  predates the fix (inputs died at 8191) and is being re-run.

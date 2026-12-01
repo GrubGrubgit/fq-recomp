@@ -46,21 +46,21 @@ static void engine_trap(const char *site) {
     printf("TRAP %s (nmi_pc=%04X wall=%llu)\n", site, (unsigned)nmi_pc, (unsigned long long)wall_no);
     longjmp(eng_jb, 1);
 }
-static uint8_t tape_pad[8192];
+static uint8_t tape_pad[131072];
 static void load_tape(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f) { printf("no tape %s\n", path); exit(2); }
     int fr; unsigned mk;
     int lastf = 0; uint8_t lastm = 0;
     while (fscanf(f, "%d %x", &fr, &mk) == 2) {
-        for (int i = lastf; i < fr && i < 8192; i++) tape_pad[i] = lastm;
+        for (int i = lastf; i < fr && i < 131072; i++) tape_pad[i] = lastm;
         lastm = (uint8_t)mk; lastf = fr;
     }
-    for (int i = lastf; i < 8192; i++) tape_pad[i] = lastm;
+    for (int i = lastf; i < 131072; i++) tape_pad[i] = lastm;
     fclose(f);
 }
 static uint8_t pad_sample(uint64_t wall) {
-    return wall < 8192 ? tape_pad[wall] : 0;
+    return wall < 131072 ? tape_pad[wall] : 0;
 }
 static void dump_snap(int fr) {
     fwrite(presnap2_ram, 1, 0x800, snapf); fwrite(vram, 1, 0x800, snapf);
