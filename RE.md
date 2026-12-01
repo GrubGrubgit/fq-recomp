@@ -170,3 +170,27 @@ trio with JTS $F9==$55 and BM $12-bit7. Period table shared with BM
 (bank5 +$03EE == FQ bank3 +$06C3) - only shared sound bytes known.
 Entity headers -> $51xx matches BM $0500-5FF staging range (open).
 $11 fill is JTS-only (FQ b0: 0.13%).
+## 12. Static bank census (ROM-only, 2026-12-01)
+
+Method: byte histograms plus even-aligned LE-pointer runs on the stock ROM.
+No engine, no traces. Extends R2 with hard numbers.
+
+### Map banks 0-2 fill bytes
+
+- b0 fill 0x02: 594 runs, 15.6 percent coverage, maxrun 29. 256 distinct
+  bytes, ascii fraction 0.47. Top bytes: 02, 01, 38, 00, 20.
+- b1 fill 0x25: 253 runs, 11.5 percent, maxrun 128. 195 distinct,
+  ascii 0.59. Top bytes: 25, 02, 00, 1D, 22.
+- b2 fill 0x26: 667 runs, 24.2 percent, maxrun 42. 252 distinct,
+  ascii 0.72. Top bytes: 26, 00, 4D, 4E, 4C.
+- Post-fill tokens (first byte after runs of 8 or more): b0 0x37 x44;
+  b1 0x26 x42; b2 0x4C x71 and 0x43 x57.
+- Reading: fills are real but short (no 1KB blanks); records break runs
+  every dozen bytes on average. R2 row-decode still needs PPU ground truth.
+
+### Period table: shared bytes VERIFIED
+
+- FQ bank3 bank-relative 0x06C3 equals BM bank5 bank-relative 0x03EE over
+  the 64 bytes compared, byte-exact. Section 11 claim is now proof, not
+  hypothesis. This table is the first truly shareable song asset for the
+  asset library: one period table, per-game drivers otherwise.
