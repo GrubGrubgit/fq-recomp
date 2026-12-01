@@ -240,3 +240,28 @@ Flag binary reproduces the longjmp binary SNAP-BYTE-IDENTICAL over
 itself (`nmis=70845 wall=70846 traps=0`). Parity characterization
 unchanged. fq.wasm rebuilt on this TU (traps 17->21: the +4 are the new
 88DC-family dispatcher defaults, honest unreached-stub traps).
+
+## Full-TAS proof CORRECTED 2026-12-01 (bg freeze ~wall 7980, port-only divergence)
+- Follow-up of the 70845-wall run with per-frame snaps (session
+  fq-fullrun/eng_snap.bin, 4160B x 70845): port VRAM stops updating at
+  ~wall 7980 (scroll locks scx=120/scy=79, nametable hash 7c0584da
+  constant through wall 70132+) while NMI/frame counter ($ED/$EE) keeps
+  advancing in near-lockstep with the Mesen oracle (within 2-5 frames at
+  wall 30000) and the $C0==$AC handshake holds. NMI edges flow throughout.
+- Mesen oracle RAM keeps evolving through frame 30600, so the real game
+  plays on: the freeze is PORT-ONLY divergence, not the movie stalling.
+  Pre-freeze the port tracks Mesen at phase level (non-OAM RAM diffs
+  21-181 fluctuating 0-9000, no sharp break; small VRAM diffs at 540-810
+  were early symptoms).
+- Freeze-in detail: 7900->7980 scroll runs 176->120 with streaming
+  redraws, then halts; zp $39-$4C stamped ~$8C/94/9B/9C, $30=$B8,
+  $32/$33=0. No START input anywhere near the freeze (next START is wall
+  14125; it and all later inputs are ignored by the port).
+- Leading hypothesis: the movie reaches a building doorway ~frame 7950 and
+  the port fails the overhead->interior (first-person) transition: draws
+  once, then idles benignly in lifted code (traps=0). Interior mode flag,
+  renderer, and maze data remain unobserved in-port.
+- "FULL 70845 traps=0" stands as ENGINE robustness only, NOT
+  game-correctness past ~wall 8000. Next: identify the halt
+  (doorway/event/death?) via building-entry tape + targeted probes of the
+  transition code and mode flag.
