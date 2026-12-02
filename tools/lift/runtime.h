@@ -170,7 +170,8 @@ static uint8_t RD(uint16_t a) { sync_dots();
             ppu_latch = 0;
             sc_latch = 0;
             if (ppu_scan == 241 && ppu_dot == 0) { prevent_vbl = 1; }
-            /* match tracer: no vblank_on/cpu_nmi clear on 2002 (FQ back-to-back waits) */
+            vblank_on = 0;
+            cpu_nmi = 0;
             ppu_openbus = (uint8_t)((ppu_openbus & 0x1F) | (v & 0xE0));
             return (uint8_t)(v | (ppu_openbus & 0x1F));
         }

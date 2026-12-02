@@ -457,6 +457,21 @@ static void b7_L86CF(void);
 static void b7_L87AC(void);
 static void b7_L88DC(void);
 static void b7_L8982(void);
+static void b7_L8A32(void);
+static void b7_L8ADF(void);
+static void b7_L8B95(void);
+static void b7_L8C0F(void);
+static void b7_L8D0C(void);
+static void b7_L8DB7(void);
+static void b7_L8E42(void);
+static void b7_L8EF2(void);
+static void b7_L8F98(void);
+static void b7_L907C(void);
+static void b7_L90E3(void);
+static void b7_L9187(void);
+static void b7_L9213(void);
+static void b7_L929F(void);
+static void b7_L9330(void);
 static void b7_L9802(void);
 static void b7_entry_CF74(void);
 static void b7_entry_CF93(void);
@@ -15039,6 +15054,21 @@ static void b7_L86CF(void) { __builtin_trap(); }
 static void b7_L87AC(void) { __builtin_trap(); }
 static void b7_L88DC(void) { __builtin_trap(); }
 static void b7_L8982(void) { __builtin_trap(); }
+static void b7_L8A32(void) { __builtin_trap(); }
+static void b7_L8ADF(void) { __builtin_trap(); }
+static void b7_L8B95(void) { __builtin_trap(); }
+static void b7_L8C0F(void) { __builtin_trap(); }
+static void b7_L8D0C(void) { __builtin_trap(); }
+static void b7_L8DB7(void) { __builtin_trap(); }
+static void b7_L8E42(void) { __builtin_trap(); }
+static void b7_L8EF2(void) { __builtin_trap(); }
+static void b7_L8F98(void) { __builtin_trap(); }
+static void b7_L907C(void) { __builtin_trap(); }
+static void b7_L90E3(void) { __builtin_trap(); }
+static void b7_L9187(void) { __builtin_trap(); }
+static void b7_L9213(void) { __builtin_trap(); }
+static void b7_L929F(void) { __builtin_trap(); }
+static void b7_L9330(void) { __builtin_trap(); }
 static void b7_L9802(void) { __builtin_trap(); }
 static void b7_vec_0000(void) {
 uint16_t _v = (uint16_t)(RD(0x0000) | ((uint16_t)RD(0x0001) << 8));
@@ -15050,6 +15080,21 @@ case 0x86CF: b7_L86CF(); break;
 case 0x87AC: b7_L87AC(); break;
 case 0x88DC: b7_L88DC(); break;
 case 0x8982: b7_L8982(); break;
+case 0x8A32: b7_L8A32(); break;
+case 0x8ADF: b7_L8ADF(); break;
+case 0x8B95: b7_L8B95(); break;
+case 0x8C0F: b7_L8C0F(); break;
+case 0x8D0C: b7_L8D0C(); break;
+case 0x8DB7: b7_L8DB7(); break;
+case 0x8E42: b7_L8E42(); break;
+case 0x8EF2: b7_L8EF2(); break;
+case 0x8F98: b7_L8F98(); break;
+case 0x907C: b7_L907C(); break;
+case 0x90E3: b7_L90E3(); break;
+case 0x9187: b7_L9187(); break;
+case 0x9213: b7_L9213(); break;
+case 0x929F: b7_L929F(); break;
+case 0x9330: b7_L9330(); break;
 case 0x9802: b7_L9802(); break;
 case 0xCF74: b7_entry_CF74(); break;
 case 0xCF93: b7_entry_CF93(); break;
